@@ -23,7 +23,7 @@ namespace Diablo3DEngine
         public Matrix4x4 BindPoseInv = new Matrix4x4();
         public TLight Light;
         public string Name;
-        public bool Opaque = true;
+        //public bool Opaque = true;
         //bool? opaque;
         //public bool? Opaque
         //{
@@ -174,7 +174,7 @@ namespace Diablo3DEngine
             var obj = new TObject3D();
             var mat = new TMaterial();
             obj.Materials.Add(mat);
-            mat.DiffuseMap.Color = Color.Green;
+            mat.DiffuseTexture.Color = Color.Green;
             var lbn = new Vector3(-1, -1, -1);
             var rtf = new Vector3(1, 1, 1);
             for (int i = 0; i < 8; i++)
