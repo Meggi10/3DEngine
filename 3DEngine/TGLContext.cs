@@ -457,31 +457,31 @@ namespace Diablo3DEngine
             {
                 OpenGL.UniformMatrix4fv(uniformLoc++, 1, 0, ptr);
             }
-            if (map.Material != null)
+            for (int i = 0; i < 3; i++)
             {
-                for (int i = 0; i < 3; i++)
-                {
-                    LoadTexture(map.Material.Textures[i], (uint)i);
-                    OpenGL.Uniform1i(uniformLoc++, i);
-                }
-                //OpenGL.Uniform4f(uniformLoc++, map.Material.SpecularMap.Color);
+                LoadTexture(map.Material.Textures[i], (uint)i);
+                OpenGL.Uniform1i(uniformLoc++, i);
             }
-            int boneCount = Math.Min(obj.Bones.Count, MAX_BONE_MATRICES);
-            var boneMatrix = new Matrix4x4[Math.Max(boneCount, 1)];
-            boneMatrix[0] = Matrix4x4.Identity;
-            for (int i = 0; i < boneCount; i++)
+            OpenGL.Uniform1f(uniformLoc++, map.Material.Shininess);
+            if (DrawMode == TDrawMode.Opaque && map.Material.IsOpaque ||
+                DrawMode == TDrawMode.Transparent && !map.Material.IsOpaque)
             {
-                var bone = obj.Bones[i];
-                boneMatrix[i] = Matrix4x4.Multiply(bone.BindPoseInv, bone.WorldTransform);
-            }
-            OpenGL.BindBuffer(OpenGL.GL_UNIFORM_BUFFER, UboBones);
-            if (boneMatrix.Length > 0)
-                fixed (float* ptr = &boneMatrix[0].M11)
+                int boneCount = Math.Min(obj.Bones.Count, MAX_BONE_MATRICES);
+                var boneMatrix = new Matrix4x4[Math.Max(boneCount, 1)];
+                boneMatrix[0] = Matrix4x4.Identity;
+                for (int i = 0; i < boneCount; i++)
                 {
-                    OpenGL.BufferData(OpenGL.GL_UNIFORM_BUFFER, boneMatrix.Length * sizeof(Matrix4x4), ptr, OpenGL.GL_DYNAMIC_DRAW);
-                    OpenGL.UniformMatrix4fv(uniformLoc++, boneMatrix.Length, 0, ptr);
+                    var bone = obj.Bones[i];
+                    boneMatrix[i] = Matrix4x4.Multiply(bone.BindPoseInv, bone.WorldTransform);
                 }
-            OpenGL.DrawArrays(OpenGL.GL_TRIANGLES, 0, 3 * map.Faces.Count);
+                OpenGL.BindBuffer(OpenGL.GL_UNIFORM_BUFFER, UboBones);
+                if (boneMatrix.Length > 0)
+                    fixed (float* ptr = &boneMatrix[0].M11)
+                    {
+                        OpenGL.BufferData(OpenGL.GL_UNIFORM_BUFFER, boneMatrix.Length * sizeof(Matrix4x4), ptr, OpenGL.GL_DYNAMIC_DRAW);
+                    }
+                OpenGL.DrawArrays(OpenGL.GL_TRIANGLES, 0, 3 * map.Faces.Count);
+            }
         }
         public void DrawObject(TObject3D obj)
         {
@@ -491,10 +491,8 @@ namespace Diablo3DEngine
                 if (obj != Camera.Root && obj.Parent != Camera.Root)
                     obj.WorldTransform = obj.Transform * obj.Parent.WorldTransform;
             }
-            if (DrawMode == TDrawMode.Opaque && obj.Opaque ||
-                DrawMode == TDrawMode.Transparent && !obj.Opaque)
-                foreach (var map in obj.Maps)
-                    DrawMap(obj, map);
+            foreach (var map in obj.Maps)
+                DrawMap(obj, map);
             foreach (var child in obj.Children)
                 DrawObject(child);
         }
@@ -509,22 +507,22 @@ namespace Diablo3DEngine
                 OpenGL.GenTextures(1, &to);
                 texture.DisplayList = (int)to;
                 OpenGL.BindTexture(OpenGL.GL_TEXTURE_2D, to);
-                var bmp = texture.Texture;
+                var bmp = texture.Image;
                 bmp.RotateFlip(RotateFlipType.RotateNoneFlipY);
                 var rect = new Rectangle(0, 0, bmp.Width, bmp.Height);
                 var bmpData = bmp.LockBits(rect, ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
-                var buffer = new int[bmpData.Stride * bmpData.Height];
-                Marshal.Copy(bmpData.Scan0, buffer, 0, buffer.Length);
-                for (int i = 0; i < buffer.Length; i++)
+                if (texture == texture.Material.DiffuseTexture && Image.IsAlphaPixelFormat(bmp.PixelFormat))
                 {
-                    var pixel = Color.FromArgb(buffer[i]);
-                    if (pixel.A < 255)
-                    {
-                        texture.IsOpaque = false;
-                        break;
-                    }
+                    var buffer = new int[bmpData.Width * bmpData.Height];
+                    Marshal.Copy(bmpData.Scan0, buffer, 0, buffer.Length);
+                    for (int i = 0; i < buffer.Length; i++)
+                        if (((buffer[i] >> 24) & 0xFF) != 0xFF)
+                        {
+                            texture.Material.IsOpaque = false;
+                            break;
+                        }
                 }
-                OpenGL.TexImage2D(OpenGL.GL_TEXTURE_2D, 0, 4, bmp.Width, bmp.Height, 0,
+                OpenGL.TexImage2D(OpenGL.GL_TEXTURE_2D, 0, (int)OpenGL.GL_RGBA8, bmp.Width, bmp.Height, 0,
                     OpenGL.GL_BGRA, OpenGL.GL_UNSIGNED_BYTE, bmpData.Scan0.ToPointer());
                 OpenGL.GenerateMipmap(OpenGL.GL_TEXTURE_2D);
                 bmp.UnlockBits(bmpData);
