@@ -7,9 +7,11 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using TGL;
+using static Diablo3DEngine.TSceneParser;
 
 namespace Diablo3DEngine
 {
@@ -73,7 +75,7 @@ namespace Diablo3DEngine
             if (openFileDialog1.ShowDialog() == DialogResult.OK)
             {
                 var cube = Scene.Root.Children[0];
-                cube.Materials[0].DiffuseMap.Path = openFileDialog1.FileName;
+                cube.Materials[0].DiffuseTexture.Path = openFileDialog1.FileName;
                 //cube.Materials[0].DiffuseMap.DisplayList *= -1;
                 tglView1.Invalidate();
             }
@@ -83,24 +85,63 @@ namespace Diablo3DEngine
         {
             if (openFileDialog1.ShowDialog() == DialogResult.OK)
             {
-                var obj = new TObject3Dfbx();
-                obj.FilePath = Path.GetDirectoryName(openFileDialog1.FileName) + "\\";
-                obj = (TObject3Dfbx)obj.LoadFromFile(openFileDialog1.FileName);
-                Scene.Root.Children.Clear();
-                obj.Parent = Scene.Root;
-                Selected = obj;
-                obj.Scale *= new Vector3(0.4f, 0.4f, 0.4f);
-                animBox.Items.Clear();
-                var staticObj = obj.Animations;
-                if (staticObj != null)
+                var ext = Path.GetExtension(openFileDialog1.FileName).ToLower();
+                if (ext == ".fbx")
                 {
-                    foreach (var anim in obj.Animations)
-                        animBox.Items.Add(anim.Name);
+                    var obj = new TObject3Dfbx();
+                    obj.FilePath = Path.GetDirectoryName(openFileDialog1.FileName) + "\\";
+                    obj = (TObject3Dfbx)obj.LoadFromFile(openFileDialog1.FileName);
+                    Scene.Root.Children.Clear();
+                    obj.Parent = Scene.Root;
+                    Selected = obj;
+                    obj.Scale *= new Vector3(0.4f, 0.4f, 0.4f);
+                    animBox.Items.Clear();
+                    var staticObj = obj.Animations;
+                    if (staticObj != null)
+                    {
+                        foreach (var anim in obj.Animations)
+                            animBox.Items.Add(anim.Name);
+                    }
+                    else return;
                 }
-                else return;
+                else if (ext == ".json")
+                {
+                    var parser = new TSceneParser();
+                    parser.LoadD2RPreset(openFileDialog1.FileName);
+                }
+                    //LoadScene(openFileDialog1.FileName);
                 tglView1.Invalidate();
             }
         }
+
+        //void LoadScene(string filename)
+        //{
+        //    string jsonText = File.ReadAllText(filename);
+        //    var preset = JsonSerializer.Deserialize<PresetRoot>(jsonText);
+        //    foreach (var entity in preset.Entities)
+        //    {
+        //        var transform = entity.Components.OfType<TransformDefinitionComponent>().FirstOrDefault();
+        //        var model = entity.Components.OfType<ModelDefinitionComponent>().FirstOrDefault();
+        //        var modelVar = entity.Components.OfType<ModelVariationDefinitionComponent>().FirstOrDefault();
+        //        var prefab = entity.Components.OfType<PrefabPlacementDefinitionComponent>().FirstOrDefault();
+        //        if (transform != null && model != null)
+        //        {
+        //            // Standardowy model statyczny (np. kolumny, ołtarz, ławki)
+        //            Console.WriteLine($"Model: {model.Filename} | Pos: ({transform.Position.X}, {transform.Position.Y}, {transform.Position.Z})");
+        //        }
+        //        else if (transform != null && modelVar != null && modelVar.Variations.Count > 0)
+        //        {
+        //            // Wariant modelu (np. łuki archways01 / archways02) - bierzemy pierwszy lub losujemy wg Weight
+        //            string chosenModel = modelVar.Variations[0].Filename;
+        //            Console.WriteLine($"Wariant: {chosenModel} | Pos: ({transform.Position.X}, {transform.Position.Y}, {transform.Position.Z})");
+        //        }
+        //        else if (transform != null && prefab != null)
+        //        {
+        //            // Zagnieżdżony prefabrykat (np. pf_bones01.json) - ma identyczną strukturę PresetRoot/Entity
+        //            Console.WriteLine($"Prefab: {prefab.Prefab} | Offset: ({transform.Position.X}, {transform.Position.Y}, {transform.Position.Z})");
+        //        }
+        //    }
+        //}
 
         private void checkBox1_CheckedChanged(object sender, EventArgs e)
         {
