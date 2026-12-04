@@ -13,10 +13,11 @@ namespace Diablo3DEngine
     public class TMaterial
     {
         public string Name;
-        public TTexture DiffuseMap = new TTexture();
-        public TTexture SpecularMap = new TTexture();
-        public TTexture NormalMap = new TTexture();
+        public TTexture DiffuseTexture = new TTexture();
+        public TTexture SpecularTexture = new TTexture();
+        public TTexture NormalTexture = new TTexture();
         public TTexture[] Textures;
+        public bool IsOpaque = true;
         public float Transparency {  get; set; } = 1.0f;
         public Color TransparentColor { get; set; }
         public float Shininess { get; set; }
@@ -29,6 +30,7 @@ namespace Diablo3DEngine
         }
         public class TTexture
         {
+            public TMaterial Material;
             public Color Color;
             string path;
             public string Path
@@ -41,8 +43,7 @@ namespace Diablo3DEngine
                 }
             }
             public int DisplayList;
-            public bool IsOpaque = true;
-            public Bitmap Texture
+            public Bitmap Image
             {
                 get
                 {
@@ -69,9 +70,11 @@ namespace Diablo3DEngine
         }
         public TMaterial()
         {
-            SpecularMap.Color = Color.White;
-            NormalMap.Color = Color.FromArgb(127, 127, 255);
-            Textures = new TTexture[] { DiffuseMap, SpecularMap, NormalMap};
+            SpecularTexture.Color = Color.White;
+            NormalTexture.Color = Color.FromArgb(127, 127, 255);
+            Textures = new TTexture[] { DiffuseTexture, SpecularTexture, NormalTexture};
+            foreach (var texture in Textures)
+                texture.Material = this;
         }
     }
 }
