@@ -402,7 +402,7 @@ namespace Diablo3DEngine
             Materials.Add(mat);
             mat.Name = node.ReadString();
             mat.Name = mat.Name.Split('\0')[0];
-            mat.DiffuseMap.Path = TextureFiles.Find(x => Path.GetFileNameWithoutExtension(mat.Name) ==
+            mat.DiffuseTexture.Path = TextureFiles.Find(x => Path.GetFileNameWithoutExtension(mat.Name) ==
             Path.GetFileNameWithoutExtension(x));
             node.Owner = mat;
             Connections.Add(node.ID, node.Owner);
@@ -444,13 +444,13 @@ namespace Diablo3DEngine
                     {
                         var material = node.Owner as TMaterial;
                         var color = ReadVector(node) * 255;
-                        material.DiffuseMap.Color = Color.FromArgb((int)color.X, (int)color.Y, (int)color.Z);
+                        material.DiffuseTexture.Color = Color.FromArgb((int)color.X, (int)color.Y, (int)color.Z);
                         break;
                     }
                 case "TransparencyFactor":
                     {
                         var material = node.Owner as TMaterial;
-                        material.Transparency = (float)node.ReadDouble();
+                        material.Transparency = 1f - (float)node.ReadDouble();
                         break;
                     }
                 case "TransparentColor":
@@ -587,19 +587,17 @@ namespace Diablo3DEngine
                     if (idx < dstObj.Maps.Count)
                         dstObj.Maps[idx].Material = srcMat;
                 }
-                if (srcMat.Transparency < 1)
-                    dstObj.Opaque = false; 
             }
             else if (src is string texPath && dst is TMaterial)
             {
                 var dstMat = dst as TMaterial;
                 type = node.ReadString();
                 if (type == "DiffuseColor")
-                    dstMat.DiffuseMap.Path = texPath;
+                    dstMat.DiffuseTexture.Path = texPath;
                 else if (type == "SpecularColor")
-                    dstMat.SpecularMap.Path = texPath;
+                    dstMat.SpecularTexture.Path = texPath;
                 else if (type == "NormalMap")
-                    dstMat.NormalMap.Path = texPath;
+                    dstMat.NormalTexture.Path = texPath;
             }
             else if (src is TObject3D && dst is TObject3D)
             {
