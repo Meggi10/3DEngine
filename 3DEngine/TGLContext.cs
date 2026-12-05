@@ -82,49 +82,6 @@ namespace Diablo3DEngine
             Win32.wglDeleteContext(HRC);
         }
 
-        //void InitWoitFramebuffer(int opaqueDepthBuffer)
-        //{
-        //    var width = View.Width;
-        //    var height = View.Height;
-        //    uint vao;
-        //    OpenGL.GenVertexArrays(1, &vao);
-        //    VAO = vao;
-        //    uint woitFbo;
-        //    OpenGL.GenFramebuffers(1, &woitFbo);
-        //    WoitFbo = woitFbo;
-        //    OpenGL.BindFramebuffer(OpenGL.GL_FRAMEBUFFER, WoitFbo);
-        //    uint id;
-
-        //    // 1. Tekstura Accumulation (RGBA16F dla wysokiej precyzji)
-        //    OpenGL.GenTextures(1, &id);
-        //    AccumTexture = id;
-        //    OpenGL.BindTexture(OpenGL.GL_TEXTURE_2D, AccumTexture);
-        //    OpenGL.TexImage2D(OpenGL.GL_TEXTURE_2D, 0, (int)OpenGL.GL_RGBA16F, width, height, 0, OpenGL.GL_RGBA, OpenGL.GL_HALF_FLOAT, null);
-        //    OpenGL.TexParameteri(OpenGL.GL_TEXTURE_2D, OpenGL.GL_TEXTURE_MIN_FILTER, (int)OpenGL.GL_LINEAR);
-        //    OpenGL.TexParameteri(OpenGL.GL_TEXTURE_2D, OpenGL.GL_TEXTURE_MAG_FILTER, (int)OpenGL.GL_LINEAR);
-        //    OpenGL.FramebufferTexture2D(OpenGL.GL_FRAMEBUFFER, OpenGL.GL_COLOR_ATTACHMENT0, OpenGL.GL_TEXTURE_2D, AccumTexture, 0);
-
-        //    // 2. Tekstura Revealage (R8 lub R16F)
-        //    OpenGL.GenTextures(1, &id);
-        //    RevealTexture = id;
-        //    OpenGL.BindTexture(OpenGL.GL_TEXTURE_2D, RevealTexture);
-        //    OpenGL.TexImage2D(OpenGL.GL_TEXTURE_2D, 0, (int)OpenGL.GL_R16F, width, height, 0, OpenGL.GL_RED, OpenGL.GL_UNSIGNED_BYTE, null);
-        //    OpenGL.TexParameteri(OpenGL.GL_TEXTURE_2D, OpenGL.GL_TEXTURE_MIN_FILTER, (int)OpenGL.GL_LINEAR);
-        //    OpenGL.TexParameteri(OpenGL.GL_TEXTURE_2D, OpenGL.GL_TEXTURE_MAG_FILTER, (int)OpenGL.GL_LINEAR);
-        //    OpenGL.FramebufferTexture2D(OpenGL.GL_FRAMEBUFFER, OpenGL.GL_COLOR_ATTACHMENT1, OpenGL.GL_TEXTURE_2D, RevealTexture, 0);
-
-        //    // 3. Podpięcie współdzielonego bufora głębi (np. z FBO obiektów nieprzezroczystych)
-        //    OpenGL.FramebufferRenderbuffer(OpenGL.GL_FRAMEBUFFER, OpenGL.GL_DEPTH_ATTACHMENT, OpenGL.GL_RENDERBUFFER, (uint)opaqueDepthBuffer);
-
-        //    // 4. Określenie buforów wyjściowych (MRT)
-        //    uint* buffers = stackalloc uint[] { OpenGL.GL_COLOR_ATTACHMENT0, OpenGL.GL_COLOR_ATTACHMENT1 };
-        //    OpenGL.DrawBuffers(2, buffers);
-        //    //if (OpenGL.CheckFramebufferStatus(OpenGL.GL_FRAMEBUFFER) != OpenGL.GL_FRAMEBUFFER_COMPLETE)
-        //    //{
-        //    //    throw new Exception("Błąd inicjalizacji WOIT Framebuffer!");
-        //    //}
-        //    OpenGL.BindFramebuffer(OpenGL.GL_FRAMEBUFFER, 0);
-        //}
         void InitWoitFramebuffer()
         {
             var width = Math.Max(1, View.Width);
@@ -176,14 +133,6 @@ namespace Diablo3DEngine
             OpenGL.RenderbufferStorageMultisample(OpenGL.GL_RENDERBUFFER, 0, OpenGL.GL_DEPTH_COMPONENT24, width, height);
             OpenGL.FramebufferRenderbuffer(OpenGL.GL_FRAMEBUFFER, OpenGL.GL_DEPTH_ATTACHMENT, OpenGL.GL_RENDERBUFFER, DepthRenderbuffer);
 
-            //OpenGL.GenTextures(1, &tex);
-            //DepthTexture = tex;
-            //OpenGL.BindTexture(OpenGL.GL_TEXTURE_2D, DepthTexture);
-            //OpenGL.TexImage2D(OpenGL.GL_TEXTURE_2D, 0, (int)OpenGL.GL_DEPTH_COMPONENT24, width, height, 0, OpenGL.GL_DEPTH_COMPONENT, OpenGL.GL_FLOAT, null);
-            //OpenGL.TexParameteri(OpenGL.GL_TEXTURE_2D, OpenGL.GL_TEXTURE_MIN_FILTER, (int)OpenGL.GL_LINEAR);
-            //OpenGL.TexParameteri(OpenGL.GL_TEXTURE_2D, OpenGL.GL_TEXTURE_MAG_FILTER, (int)OpenGL.GL_LINEAR);
-            //OpenGL.FramebufferTexture2D(OpenGL.GL_FRAMEBUFFER, OpenGL.GL_DEPTH_ATTACHMENT, OpenGL.GL_TEXTURE_2D, DepthTexture, 0);
-
             uint* buffers = stackalloc uint[] 
             {
                 OpenGL.GL_COLOR_ATTACHMENT0,
@@ -205,13 +154,6 @@ namespace Diablo3DEngine
             uint id;
             if (AccumTexture != 0) { id = AccumTexture; OpenGL.DeleteTextures(1, &id); }
             if (RevealTexture != 0) { id = RevealTexture; OpenGL.DeleteTextures(1, &id); }
-
-            // renderbuffer głębi
-            //OpenGL.GenRenderbuffers(1, &id);
-            //depthRbo = id;
-            //OpenGL.BindRenderbuffer(OpenGL.GL_RENDERBUFFER, depthRbo);
-            //OpenGL.RenderbufferStorageMultisample(OpenGL.GL_RENDERBUFFER, 0, OpenGL.GL_DEPTH_COMPONENT24, w, h);
-
             InitWoitFramebuffer();
             woitW = w;
             woitH = h;
@@ -393,7 +335,6 @@ namespace Diablo3DEngine
                 for (int i = 0; i < map.Faces.Count; i++)
                 {
                     var face = map.Faces[i];
-                    //to check if this is a right fix!
                     Vector3 tangent = Vector3.Zero, bitangent = Vector3.Zero;
                     if (face.UV.Count >= 3 && face.Vertices.Count >= 3)
                     {
@@ -417,8 +358,8 @@ namespace Diablo3DEngine
                         element.Normal = face.IsFlat ? face.Normal : vertex.Normal;
                         if (face.UV.Count > 0)
                         {
-                            element.Tangent = tangent; //face.Tangent;
-                            element.Bitangent = bitangent; //face.Bitangent;
+                            element.Tangent = tangent;
+                            element.Bitangent = bitangent;
                             element.UV = face.UV[j];
                         }
                         element.Bones = new Vector4();
