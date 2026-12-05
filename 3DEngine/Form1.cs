@@ -17,11 +17,13 @@ namespace Diablo3DEngine
 {
     public partial class Form1 : Form
     {
+        private string _fbxRootDir;
         TScene Scene = new TScene();
         TObject3D Selected;
         Point StartPos;
         TGLContext Context = new TGLContext();
         TLight Light = new TLight();
+
         public Form1()
         {
             InitializeComponent();
@@ -106,12 +108,113 @@ namespace Diablo3DEngine
                 }
                 else if (ext == ".json")
                 {
+                    string jsonFullPath = openFileDialog1.FileName;
+                    string dataParentDir = FindDataParentDir(jsonFullPath);
+
+                    // Jeśli folder FBX nie został jeszcze wskazany (lub chcesz wybrać inny przytrzymując Shift)
+                    if (string.IsNullOrEmpty(_fbxRootDir) || ModifierKeys.HasFlag(Keys.Shift))
+                    {
+                        using var fbd = new FolderBrowserDialog();
+                        fbd.Description = "Wybierz folder zawierający wyeksportowane pliki .fbx";
+                        if (fbd.ShowDialog() != DialogResult.OK)
+                            return;
+
+                        _fbxRootDir = fbd.SelectedPath;
+                    }
+
                     var parser = new TSceneParser();
-                    parser.LoadD2RPreset(openFileDialog1.FileName);
+                    var instances = parser.LoadD2RPreset(jsonFullPath, _fbxRootDir, dataParentDir);
+
+                    Scene.Root.Children.Clear();
+
+                    var levelRoot = new TObject3D();
+                    levelRoot.Scale = new Vector3(0.02f, 0.02f, 0.02f);
+                    if (!Scene.Root.Children.Contains(levelRoot))
+                        Scene.Root.Children.Add(levelRoot);
+                    levelRoot.Parent = Scene.Root;
+                    Selected = levelRoot;
+
+                    // Static Mesh Batching: wczytuje każdy FBX tylko raz i scala wszystkie 247 instancji według materiałów
+                    var batchedMeshes = TStaticBatcher.BuildBatchedScene(instances);
+                    foreach (var batch in batchedMeshes)
+                    {
+                        batch.Parent = levelRoot;
+                        if (!levelRoot.Children.Contains(batch))
+                            levelRoot.Children.Add(batch);
+                    }
                 }
-                    //LoadScene(openFileDialog1.FileName);
+
+                //else if (ext == ".json")
+                //{
+                //    var parser = new TSceneParser();
+                //    parser.LoadD2RPreset(openFileDialog1.FileName);
+                //}
+                //LoadScene(openFileDialog1.FileName);
                 tglView1.Invalidate();
             }
+        }
+
+        private TObject3D CloneObject3D(TObject3D source)
+        {
+            var copy = new TObject3D();
+            copy.Name = source.Name;
+            copy.Origin = source.Origin;
+            copy.Rotation = source.Rotation;
+            copy.EulerAngles = source.EulerAngles;
+            copy.Scale = source.Scale;
+            copy.Vertices = source.Vertices;
+            copy.Faces = source.Faces;
+            copy.Maps = source.Maps;
+            copy.Materials = source.Materials;
+
+            foreach (var child in source.Children)
+            {
+                var childCopy = CloneObject3D(child);
+                childCopy.Parent = copy;
+            }
+            return copy;
+        }
+
+        private void CloneMeshHierarchy(TObject3D source, TObject3D targetParent)
+        {
+            foreach (var child in source.Children)
+            {
+                var copy = new TObject3D();
+                copy.Name = child.Name;
+                copy.Origin = child.Origin;
+                copy.Rotation = child.Rotation;
+                copy.Scale = child.Scale;
+
+                // Współdzielimy gotowe bufory geometrii i materiałów (zero narzutu RAM/VRAM!)
+                copy.Vertices = child.Vertices;
+                copy.Faces = child.Faces;
+                copy.Maps = child.Maps;
+                copy.Materials = child.Materials;
+                copy.Parent = targetParent;
+
+                if (child.Children.Count > 0)
+                    CloneMeshHierarchy(child, copy);
+            }
+        }
+
+        private string FindDataParentDir(string filePath)
+        {
+            string dir = Path.GetDirectoryName(filePath);
+            while (!string.IsNullOrEmpty(dir))
+            {
+                if (string.Equals(Path.GetFileName(dir), "data", StringComparison.OrdinalIgnoreCase))
+                {
+                    string parent = Path.GetDirectoryName(dir);
+                    if (!string.IsNullOrEmpty(parent) &&
+                        string.Equals(Path.GetFileName(parent), "data", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return parent;
+                    }
+                    return parent;
+                }
+                dir = Path.GetDirectoryName(dir);
+            }
+            return Path.GetDirectoryName(filePath);
         }
 
         //void LoadScene(string filename)
