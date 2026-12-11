@@ -32,6 +32,9 @@
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form1));
             openFileDialog1 = new System.Windows.Forms.OpenFileDialog();
             panel1 = new System.Windows.Forms.Panel();
+            button4 = new System.Windows.Forms.Button();
+            dstDirBox = new System.Windows.Forms.TextBox();
+            button3 = new System.Windows.Forms.Button();
             label1 = new System.Windows.Forms.Label();
             animBox = new System.Windows.Forms.ComboBox();
             toolStrip1 = new System.Windows.Forms.ToolStrip();
@@ -43,6 +46,8 @@
             button1 = new System.Windows.Forms.Button();
             tglView1 = new TGLView();
             Clock = new System.Windows.Forms.Timer(components);
+            saveFileDialog1 = new System.Windows.Forms.SaveFileDialog();
+            folderBrowserDialog1 = new System.Windows.Forms.FolderBrowserDialog();
             panel1.SuspendLayout();
             toolStrip1.SuspendLayout();
             SuspendLayout();
@@ -53,6 +58,9 @@
             // 
             // panel1
             // 
+            panel1.Controls.Add(button4);
+            panel1.Controls.Add(dstDirBox);
+            panel1.Controls.Add(button3);
             panel1.Controls.Add(label1);
             panel1.Controls.Add(animBox);
             panel1.Controls.Add(toolStrip1);
@@ -65,6 +73,35 @@
             panel1.Name = "panel1";
             panel1.Size = new System.Drawing.Size(322, 909);
             panel1.TabIndex = 2;
+            // 
+            // button4
+            // 
+            button4.Location = new System.Drawing.Point(224, 336);
+            button4.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
+            button4.Name = "button4";
+            button4.Size = new System.Drawing.Size(37, 23);
+            button4.TabIndex = 8;
+            button4.Text = "...";
+            button4.UseVisualStyleBackColor = true;
+            button4.Click += button4_Click;
+            // 
+            // dstDirBox
+            // 
+            dstDirBox.Location = new System.Drawing.Point(104, 336);
+            dstDirBox.Name = "dstDirBox";
+            dstDirBox.Size = new System.Drawing.Size(100, 23);
+            dstDirBox.TabIndex = 7;
+            // 
+            // button3
+            // 
+            button3.Location = new System.Drawing.Point(105, 383);
+            button3.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
+            button3.Name = "button3";
+            button3.Size = new System.Drawing.Size(88, 27);
+            button3.TabIndex = 6;
+            button3.Text = "Convert";
+            button3.UseVisualStyleBackColor = true;
+            button3.Click += button3_Click;
             // 
             // label1
             // 
@@ -170,6 +207,10 @@
             Clock.Interval = 33;
             Clock.Tick += Clock_Tick;
             // 
+            // folderBrowserDialog1
+            // 
+            folderBrowserDialog1.HelpRequest += folderBrowserDialog1_HelpRequest;
+            // 
             // Form1
             // 
             AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
@@ -203,6 +244,11 @@
         private System.Windows.Forms.Timer Clock;
         private System.Windows.Forms.Label label1;
         private System.Windows.Forms.ComboBox animBox;
+        private System.Windows.Forms.Button button3;
+        private System.Windows.Forms.Button button4;
+        private System.Windows.Forms.TextBox dstDirBox;
+        private System.Windows.Forms.SaveFileDialog saveFileDialog1;
+        private System.Windows.Forms.FolderBrowserDialog folderBrowserDialog1;
     }
 }
 

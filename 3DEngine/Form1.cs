@@ -273,5 +273,29 @@ namespace Diablo3DEngine
         {
 
         }
+
+        private void button3_Click(object sender, EventArgs e)
+        {
+            if (folderBrowserDialog1.ShowDialog() == DialogResult.OK)
+            {
+                var srcDir = folderBrowserDialog1.SelectedPath;
+                var dstDir = dstDirBox.Text;
+                var converter = new TTextureConvert();
+                converter.Convert(srcDir, dstDir);
+            }
+        }
+
+        private void button4_Click(object sender, EventArgs e)
+        {
+            if (folderBrowserDialog1.ShowDialog() == DialogResult.OK)
+            {
+                dstDirBox.Text = folderBrowserDialog1.SelectedPath;
+            }
+        }
+
+        private void folderBrowserDialog1_HelpRequest(object sender, EventArgs e)
+        {
+
+        }
     }
 }
