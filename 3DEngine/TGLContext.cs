@@ -250,6 +250,8 @@ namespace Diablo3DEngine
         }
         void InitCameraAndLights()
         {
+            if (Camera.Scene == null)
+                return;
             var buffer = new float[20];
             var cameraUbo = new CameraUbo();
             cameraUbo.ViewProjectionMatrix = Camera.Projection;
