@@ -28,15 +28,20 @@ public class TTextureConvert
         foreach (var file in files)
         {
             var texture = D2RTexture.Load(file);
-            var bcnFormat = MapD2RFormatToBcn(texture.FormatId);
             var outputPath = Path.Combine(dstDir, Path.GetFileNameWithoutExtension(file) + ".jpg");
-            using Image<Rgba32> image = decoder.DecodeRawToImageRgba32(
+            if (texture.FormatId == 64 || texture.FormatId == 65 || file.EndsWith("_nrm.texture", StringComparison.OrdinalIgnoreCase))
+                D2RTexture.ConvertD2RNormalTexture(file, outputPath, jpegQuality: 80);
+            else
+            {
+                var bcnFormat = MapD2RFormatToBcn(texture.FormatId);
+                using Image<Rgba32> image = decoder.DecodeRawToImageRgba32(
                 input: texture.Mips[0].Data,
                 pixelWidth: (int)texture.Width,
                 pixelHeight: (int)texture.Height,
                 format: bcnFormat
-            );
-            image.SaveAsJpeg(outputPath, new SixLabors.ImageSharp.Formats.Jpeg.JpegEncoder { Quality = 80 });
+                );
+                image.SaveAsJpeg(outputPath, new SixLabors.ImageSharp.Formats.Jpeg.JpegEncoder { Quality = 80 });
+            }
         }
     }
 }
