@@ -280,8 +280,10 @@ namespace Diablo3DEngine
             {
                 var srcDir = folderBrowserDialog1.SelectedPath;
                 var dstDir = dstDirBox.Text;
-                var converter = new TTextureConvert();
-                converter.Convert(srcDir, dstDir);
+                var converter = new D2RMaterialPacker();
+                converter.InputPath = srcDir;
+                converter.OutputPath = dstDir;
+                converter.Pack();
             }
         }
 

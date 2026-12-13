@@ -1,4 +1,5 @@
-﻿using System;
+﻿using SixLabors.ImageSharp.PixelFormats;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
@@ -240,6 +241,7 @@ namespace Diablo3DEngine
             {
                 OpenGL.Enable(OpenGL.GL_DEPTH_TEST);
                 IsInited = true;
+                                OpenGL.Enable(OpenGL.GL_FRAMEBUFFER_SRGB);
             }
         }
         [StructLayout(LayoutKind.Sequential)]
@@ -439,39 +441,180 @@ namespace Diablo3DEngine
             foreach (var child in obj.Children)
                 DrawObject(child);
         }
-        void LoadTexture(TMaterial.TTexture texture, uint unit)
+
+        unsafe void LoadTexture(TMaterial.TTexture texture, uint unit)
         {
+            uint target = texture.IsArray ? OpenGL.GL_TEXTURE_2D_ARRAY : OpenGL.GL_TEXTURE_2D;
             OpenGL.ActiveTexture(OpenGL.GL_TEXTURE0 + unit);
-            if (texture.DisplayList <= 0)
+            if (texture.DisplayList > 0)
             {
-                texture.DisplayList *= -1;
-                uint to = (uint)texture.DisplayList;
-                OpenGL.DeleteTextures(1, &to);
-                OpenGL.GenTextures(1, &to);
-                texture.DisplayList = (int)to;
-                OpenGL.BindTexture(OpenGL.GL_TEXTURE_2D, to);
-                var bmp = texture.Image;
-                bmp.RotateFlip(RotateFlipType.RotateNoneFlipY);
-                var rect = new Rectangle(0, 0, bmp.Width, bmp.Height);
-                var bmpData = bmp.LockBits(rect, ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
-                if (texture == texture.Material.DiffuseTexture && Image.IsAlphaPixelFormat(bmp.PixelFormat))
+                OpenGL.BindTexture(target, (uint)texture.DisplayList);
+                return;
+            }
+            if (texture.DisplayList < 0)
+            {
+                uint oldId = (uint)(-texture.DisplayList);
+                OpenGL.DeleteTextures(1, &oldId);
+            }
+            uint texId = 0;
+            OpenGL.GenTextures(1, &texId);
+            texture.DisplayList = (int)texId;
+            OpenGL.BindTexture(target, texId);
+            OpenGL.PixelStore(OpenGL.GL_UNPACK_ALIGNMENT, 1);
+
+            switch (texture.Role)
+            {
+                case TextureRole.Diffuse:
+                    UploadDiffuse(texture);
+                    break;
+
+                case TextureRole.Normal:
+                    UploadGrayStripArray($"{texture.Path}.n.jpg", layers: 2, texture.FallbackColor);
+                    break;
+
+                case TextureRole.Orm:
+                    UploadGrayStripArray($"{texture.Path}.orm.jpg", layers: 3, texture.FallbackColor);
+                    break;
+
+                case TextureRole.Flow:
+                    UploadGrayStripArray($"{texture.Path}.f.jpg", layers: 2, texture.FallbackColor);
+                    break;
+
+                case TextureRole.Hdr:
+                    UploadHdr(texture);
+                    break;
+            }
+
+            OpenGL.GenerateMipmap(target);
+            OpenGL.TexParameteri(target, OpenGL.GL_TEXTURE_MIN_FILTER, (int)OpenGL.GL_LINEAR_MIPMAP_LINEAR);
+            OpenGL.TexParameteri(target, OpenGL.GL_TEXTURE_MAG_FILTER, (int)OpenGL.GL_LINEAR);
+        }
+
+        unsafe void UploadDiffuse(TMaterial.TTexture tex)
+        {
+            string rgbPath = $"{tex.Path}.rgb.jpg";
+            string alphaPath = $"{tex.Path}.a.png";
+
+            if (!File.Exists(rgbPath))
+            {
+                byte[] fb = { tex.FallbackColor.R, tex.FallbackColor.G, tex.FallbackColor.B, tex.FallbackColor.A };
+                fixed (byte* p = fb)
+                    OpenGL.TexImage2D(OpenGL.GL_TEXTURE_2D, 0, (int)OpenGL.GL_SRGB8_ALPHA8, 1, 1, 0, OpenGL.GL_RGBA, OpenGL.GL_UNSIGNED_BYTE, p);
+                return;
+            }
+
+            using var rgbImg = SixLabors.ImageSharp.Image.Load<Rgb24>(rgbPath);
+            int w = rgbImg.Width, h = rgbImg.Height;
+            rgbImg.DangerousTryGetSinglePixelMemory(out var rgbMem);
+            var rgbSpan = rgbMem.Span;
+
+            if (File.Exists(alphaPath))
+            {
+                tex.Material.IsOpaque = false;
+                using var aImg = SixLabors.ImageSharp.Image.Load<L8>(alphaPath);
+                aImg.DangerousTryGetSinglePixelMemory(out var aMem);
+                var aSpan = aMem.Span;
+
+                byte[] rgba = new byte[w * h * 4];
+                for (int i = 0; i < w * h; i++)
                 {
-                    var buffer = new int[bmpData.Width * bmpData.Height];
-                    Marshal.Copy(bmpData.Scan0, buffer, 0, buffer.Length);
-                    for (int i = 0; i < buffer.Length; i++)
-                        if (((buffer[i] >> 24) & 0xFF) != 0xFF)
-                        {
-                            texture.Material.IsOpaque = false;
-                            break;
-                        }
+                    rgba[i * 4 + 0] = rgbSpan[i].R;
+                    rgba[i * 4 + 1] = rgbSpan[i].G;
+                    rgba[i * 4 + 2] = rgbSpan[i].B;
+                    rgba[i * 4 + 3] = aSpan[i].PackedValue;
                 }
-                OpenGL.TexImage2D(OpenGL.GL_TEXTURE_2D, 0, (int)OpenGL.GL_RGBA8, bmp.Width, bmp.Height, 0,
-                    OpenGL.GL_BGRA, OpenGL.GL_UNSIGNED_BYTE, bmpData.Scan0.ToPointer());
-                OpenGL.GenerateMipmap(OpenGL.GL_TEXTURE_2D);
-                bmp.UnlockBits(bmpData);
+
+                fixed (byte* p = rgba)
+                    OpenGL.TexImage2D(OpenGL.GL_TEXTURE_2D, 0, (int)OpenGL.GL_SRGB8_ALPHA8, w, h, 0, OpenGL.GL_RGBA, OpenGL.GL_UNSIGNED_BYTE, p);
             }
             else
-                OpenGL.BindTexture(OpenGL.GL_TEXTURE_2D, (uint)texture.DisplayList);
+            {
+                tex.Material.IsOpaque = true;
+                fixed (Rgb24* p = rgbSpan)
+                    OpenGL.TexImage2D(OpenGL.GL_TEXTURE_2D, 0, (int)OpenGL.GL_SRGB8, w, h, 0, OpenGL.GL_RGB, OpenGL.GL_UNSIGNED_BYTE, p);
+            }
         }
+
+        unsafe void UploadGrayStripArray(string path, int layers, Color fallback)
+        {
+            if (!File.Exists(path))
+            {
+                byte[] fb = { fallback.R, fallback.G, fallback.B }; // R=warstwa 0, G=warstwa 1, B=warstwa 2
+                fixed (byte* p = fb)
+                    OpenGL.TexImage3D(OpenGL.GL_TEXTURE_2D_ARRAY, 0, (int)OpenGL.GL_R8, 1, 1, layers, 0, OpenGL.GL_RED, OpenGL.GL_UNSIGNED_BYTE, p);
+                return;
+            }
+
+            using var strip = SixLabors.ImageSharp.Image.Load<L8>(path);
+            int w = strip.Width;
+            int h = strip.Height / layers;
+            strip.DangerousTryGetSinglePixelMemory(out var mem);
+
+            // Ponieważ warstwy leżą w pamięci jedna pod drugą, całe Image<L8> o wymiarach (w, h * layers)
+            // ma dokładnie taki sam układ bajtów jak tekstura 3D / 2D_ARRAY o wymiarach (w, h, layers)!
+            fixed (L8* p = mem.Span)
+                OpenGL.TexImage3D(OpenGL.GL_TEXTURE_2D_ARRAY, 0, (int)OpenGL.GL_R8, w, h, layers, 0, OpenGL.GL_RED, OpenGL.GL_UNSIGNED_BYTE, p);
+        }
+
+        unsafe void UploadHdr(TMaterial.TTexture tex)
+        {
+            string jpgPath = $"{tex.Path}.hdr.jpg";
+            string pngPath = $"{tex.Path}.hdr.png";
+
+            if (File.Exists(jpgPath))
+            {
+                using var img = SixLabors.ImageSharp.Image.Load<Rgb24>(jpgPath);
+                img.DangerousTryGetSinglePixelMemory(out var mem);
+                fixed (Rgb24* p = mem.Span)
+                    OpenGL.TexImage2D(OpenGL.GL_TEXTURE_2D, 0, (int)OpenGL.GL_SRGB8, img.Width, img.Height, 0, OpenGL.GL_RGB, OpenGL.GL_UNSIGNED_BYTE, p);
+            }
+            else if (File.Exists(pngPath))
+            {
+                using var img = SixLabors.ImageSharp.Image.Load<L8>(pngPath);
+                img.DangerousTryGetSinglePixelMemory(out var mem);
+                fixed (L8* p = mem.Span)
+                    OpenGL.TexImage2D(OpenGL.GL_TEXTURE_2D, 0, (int)OpenGL.GL_R8, img.Width, img.Height, 0, OpenGL.GL_RED, OpenGL.GL_UNSIGNED_BYTE, p);
+            }
+            else
+            {
+                byte[] fb = { 0, 0, 0 };
+                fixed (byte* p = fb)
+                    OpenGL.TexImage2D(OpenGL.GL_TEXTURE_2D, 0, (int)OpenGL.GL_RGB8, 1, 1, 0, OpenGL.GL_RGB, OpenGL.GL_UNSIGNED_BYTE, p);
+            }
+        }
+        //void LoadTexture(TMaterial.TTexture texture, uint unit)
+        //{
+        //    OpenGL.ActiveTexture(OpenGL.GL_TEXTURE0 + unit);
+        //    if (texture.DisplayList <= 0)
+        //    {
+        //        texture.DisplayList *= -1;
+        //        uint to = (uint)texture.DisplayList;
+        //        OpenGL.DeleteTextures(1, &to);
+        //        OpenGL.GenTextures(1, &to);
+        //        texture.DisplayList = (int)to;
+        //        OpenGL.BindTexture(OpenGL.GL_TEXTURE_2D, to);
+        //        var bmp = texture.Image;
+        //        bmp.RotateFlip(RotateFlipType.RotateNoneFlipY);
+        //        var rect = new Rectangle(0, 0, bmp.Width, bmp.Height);
+        //        var bmpData = bmp.LockBits(rect, ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+        //        if (texture == texture.Material.DiffuseTexture && Image.IsAlphaPixelFormat(bmp.PixelFormat))
+        //        {
+        //            var buffer = new int[bmpData.Width * bmpData.Height];
+        //            Marshal.Copy(bmpData.Scan0, buffer, 0, buffer.Length);
+        //            for (int i = 0; i < buffer.Length; i++)
+        //                if (((buffer[i] >> 24) & 0xFF) != 0xFF)
+        //                {
+        //                    texture.Material.IsOpaque = false;
+        //                    break;
+        //                }
+        //        }
+        //        OpenGL.TexImage2D(OpenGL.GL_TEXTURE_2D, 0, (int)OpenGL.GL_RGBA8, bmp.Width, bmp.Height, 0,
+        //            OpenGL.GL_BGRA, OpenGL.GL_UNSIGNED_BYTE, bmpData.Scan0.ToPointer());
+        //        OpenGL.GenerateMipmap(OpenGL.GL_TEXTURE_2D);
+        //        bmp.UnlockBits(bmpData);
+        //    }
+        //    else
+        //        OpenGL.BindTexture(OpenGL.GL_TEXTURE_2D, (uint)texture.DisplayList);
+        //}
     }
 }

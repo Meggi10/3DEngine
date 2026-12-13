@@ -29,6 +29,7 @@ namespace TGL
         public static delegate* unmanaged[Stdcall]<float, float, void> Vertex2f;
         public static delegate* unmanaged[Stdcall]<float, float, float, void> Vertex3f;
         public static delegate* unmanaged[Stdcall]<int, int, int, int, void> Viewport;
+        public static delegate* unmanaged[Stdcall]<uint, int, void> PixelStore;
         // Extentions
         public static delegate* unmanaged[Stdcall]<uint, void> ActiveTexture;
         public static delegate* unmanaged[Stdcall]<uint, uint, void> AttachShader;
@@ -71,6 +72,7 @@ namespace TGL
         public static delegate* unmanaged[Stdcall]<uint, uint, uint, void> BlendFunci;          // per-attachment blend
         public static delegate* unmanaged[Stdcall]<uint, uint, uint, uint, int, void> FramebufferTexture2D;
         public static delegate* unmanaged[Stdcall]<uint, int, float*, void> ClearBufferfv;      // per-attachment clear
+        public static delegate* unmanaged[Stdcall]<uint, int, int, int, int, int, int, uint, uint, void*, void> TexImage3D;
 
         private static void* GetCore(string csharpName)
         {
@@ -109,6 +111,7 @@ namespace TGL
             Vertex2f = (delegate* unmanaged[Stdcall]<float, float, void>)GetCore("Vertex2f");
             Vertex3f = (delegate* unmanaged[Stdcall]<float, float, float, void>)GetCore("Vertex3f");
             Viewport = (delegate* unmanaged[Stdcall]<int, int, int, int, void>)GetCore("Viewport");
+            PixelStore = (delegate* unmanaged[Stdcall]<uint, int, void>)GetCore("PixelStorei");
             ActiveTexture = (delegate* unmanaged[Stdcall]<uint, void>)GetExt("ActiveTexture");
             AttachShader = (delegate* unmanaged[Stdcall]<uint, uint, void>)GetExt("AttachShader");
             BindBuffer = (delegate* unmanaged[Stdcall]<uint, uint, void>)GetExt("BindBuffer");
@@ -150,6 +153,7 @@ namespace TGL
             BlendFunci = (delegate* unmanaged[Stdcall]<uint, uint, uint, void>)GetExt("BlendFunci");
             FramebufferTexture2D = (delegate* unmanaged[Stdcall]<uint, uint, uint, uint, int, void>)GetExt("FramebufferTexture2D");
             ClearBufferfv = (delegate* unmanaged[Stdcall]<uint, int, float*, void>)GetExt("ClearBufferfv");
+            TexImage3D = (delegate* unmanaged[Stdcall]<uint, int, int, int, int, int, int, uint, uint, void*, void>)GetExt("TexImage3D");
         }
 
         public static void CompileShader(uint shader, string source)
@@ -216,6 +220,12 @@ namespace TGL
         public const uint GL_RGB8 = 0x8051;
         public const uint GL_RGBA = 0x1908;
         public const uint GL_RGBA8 = 0x8058;
+        public const uint GL_UNPACK_ALIGNMENT = 0x0CF5;
+        public const uint GL_RGB = 0x1907;
+        public const uint GL_TEXTURE_2D_ARRAY = 0x8C1A;
+        public const uint GL_FRAMEBUFFER_SRGB = 0x8DB9;
+        public const uint GL_SRGB8 = 0x8C41;
+        public const uint GL_SRGB8_ALPHA8 = 0x8C43;
         public const uint GL_TEXTURE_MAG_FILTER = 0x2800;
         public const uint GL_TEXTURE_MIN_FILTER = 0x2801;
         public const uint GL_TEXTURE_WRAP_S = 0x2802;
