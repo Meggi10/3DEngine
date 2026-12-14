@@ -504,7 +504,7 @@ namespace Diablo3DEngine
             int w = rgbImg.Width, h = rgbImg.Height;
             rgbImg.DangerousTryGetSinglePixelMemory(out var rgbMem);
             var rgbSpan = rgbMem.Span;
-            var alphaPath = Path.ChangeExtension(tex.Path, ".png");
+            var alphaPath = Path.ChangeExtension(tex.Path, ".a.png");
             if (File.Exists(alphaPath))
             {
                 tex.Material.IsOpaque = false;
