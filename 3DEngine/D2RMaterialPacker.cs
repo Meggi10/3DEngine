@@ -55,33 +55,33 @@ public class D2RMaterialPacker
                 dstQuarterH = Math.Min(Math.Max(8, sz.h / 4), h);
             }
             var fmt = tex.BcnFormat;
-            string outBase = Path.Combine(OutputPath, tex.Name);
+            string outName = Path.Combine(OutputPath, tex.Name) + "_" + tex.Suffix;
             switch (tex.Suffix)
             {
                 case "alb":
                     {
-                        tex.SaveRgb($"{outBase}.rgb.jpg", w, h);
+                        tex.SaveRgb($"{outName}.jpg", w, h);
                         bool hasTransparency = false;
                         for (int i = 0; i < tex.Pixels.Length; i++)
                             if (tex.Pixels[i].a < 250) { hasTransparency = true; break; }
                         if (hasTransparency)
-                            tex.SaveGrayStrip($"{outBase}.a.png", w, h, 3);
+                            tex.SaveGrayStrip($"{outName}.png", w, h, 3);
                         break;
                     }
                 case "nrm":
-                        tex.SaveGrayStrip($"{outBase}.n.jpg", dstHalfW, dstHalfH, 0, 1);
-                        break;
+                    tex.SaveGrayStrip($"{outName}.jpg", dstHalfW, dstHalfH, 0, 1);
+                    break;
                 case "orm":
-                        tex.SaveGrayStrip($"{outBase}.orm.jpg", dstHalfW, dstHalfH, 0, 1, 2);
-                        break;
+                    tex.SaveGrayStrip($"{outName}.jpg", dstHalfW, dstHalfH, 0, 1, 2);
+                    break;
                 case "flow":
-                    tex.SaveGrayStrip($"{outBase}.f.jpg", dstQuarterW, dstQuarterH, 0, 1);
+                    tex.SaveGrayStrip($"{outName}.jpg", dstQuarterW, dstQuarterH, 0, 1);
                     break;
                 case "hdr":
                     if (fmt == CompressionFormat.Bc4)
-                        tex.SaveGrayStrip($"{outBase}.hdr.png", dstHalfW, dstHalfH, 0);
+                        tex.SaveGrayStrip($"{outName}.png", dstHalfW, dstHalfH, 0);
                     else
-                        tex.SaveRgb($"{outBase}.hdr.jpg", dstHalfW, dstHalfH);
+                        tex.SaveRgb($"{outName}.jpg", dstHalfW, dstHalfH);
                     break;
             }
         }
