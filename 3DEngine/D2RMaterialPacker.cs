@@ -65,7 +65,7 @@ public class D2RMaterialPacker
                         for (int i = 0; i < tex.Pixels.Length; i++)
                             if (tex.Pixels[i].a < 250) { hasTransparency = true; break; }
                         if (hasTransparency)
-                            tex.SaveGrayStrip($"{outName}.png", w, h, 3);
+                            tex.SaveGrayStrip($"{outName}.a.png", w, h, 3);
                         break;
                     }
                 case "nrm":
