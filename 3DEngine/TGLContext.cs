@@ -194,7 +194,7 @@ namespace Diablo3DEngine
             OpenGL.ClearColor(bg.R / 255f, bg.G / 255f, bg.B / 255f, 1f);
             OpenGL.Clear(OpenGL.GL_COLOR_BUFFER_BIT | OpenGL.GL_DEPTH_BUFFER_BIT);
 
-            OpenGL.Uniform1i(5, 0); // uOIT = 0 (opaque)
+            OpenGL.Uniform1i(9, 0); // uOIT = 0 (opaque)
             DrawScene();
 
             // --- ETAP 2: TRANSPARENT (zapis do ATTACHMENT1 -> Accum, ATTACHMENT2 -> Reveal) ---
@@ -213,7 +213,7 @@ namespace Diablo3DEngine
             OpenGL.BlendFunci(0, OpenGL.GL_ONE, OpenGL.GL_ONE);                  // buffer 0 (Accum): additive
             OpenGL.BlendFunci(1, OpenGL.GL_ZERO, OpenGL.GL_ONE_MINUS_SRC_COLOR); // buffer 1 (Reveal): *= (1 - a)
 
-            OpenGL.Uniform1i(5, 1); // uOIT = 1 (transparent)
+            OpenGL.Uniform1i(9, 1); // uOIT = 1 (transparent)
             DrawScene();
 
             // --- ETAP 3: COMPOSITE (złożenie na domyślny bufor ekranu = 0) ---
@@ -240,8 +240,8 @@ namespace Diablo3DEngine
             if (!IsInited)
             {
                 OpenGL.Enable(OpenGL.GL_DEPTH_TEST);
+                OpenGL.Enable(OpenGL.GL_FRAMEBUFFER_SRGB);
                 IsInited = true;
-                                OpenGL.Enable(OpenGL.GL_FRAMEBUFFER_SRGB);
             }
         }
         [StructLayout(LayoutKind.Sequential)]
@@ -402,7 +402,7 @@ namespace Diablo3DEngine
             {
                 OpenGL.UniformMatrix4fv(uniformLoc++, 1, 0, ptr);
             }
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < map.Material.Textures.Length; i++)
             {
                 LoadTexture(map.Material.Textures[i], (uint)i);
                 OpenGL.Uniform1i(uniformLoc++, i);
@@ -492,10 +492,7 @@ namespace Diablo3DEngine
 
         unsafe void UploadDiffuse(TMaterial.TTexture tex)
         {
-            string rgbPath = $"{tex.Path}.rgb.jpg";
-            string alphaPath = $"{tex.Path}.a.png";
-
-            if (!File.Exists(rgbPath))
+            if (!File.Exists(tex.Path))
             {
                 byte[] fb = { tex.FallbackColor.R, tex.FallbackColor.G, tex.FallbackColor.B, tex.FallbackColor.A };
                 fixed (byte* p = fb)
@@ -503,11 +500,11 @@ namespace Diablo3DEngine
                 return;
             }
 
-            using var rgbImg = SixLabors.ImageSharp.Image.Load<Rgb24>(rgbPath);
+            using var rgbImg = SixLabors.ImageSharp.Image.Load<Rgb24>(tex.Path);
             int w = rgbImg.Width, h = rgbImg.Height;
             rgbImg.DangerousTryGetSinglePixelMemory(out var rgbMem);
             var rgbSpan = rgbMem.Span;
-
+            var alphaPath = Path.ChangeExtension(tex.Path, ".png");
             if (File.Exists(alphaPath))
             {
                 tex.Material.IsOpaque = false;
@@ -558,19 +555,17 @@ namespace Diablo3DEngine
 
         unsafe void UploadHdr(TMaterial.TTexture tex)
         {
-            string jpgPath = $"{tex.Path}.hdr.jpg";
-            string pngPath = $"{tex.Path}.hdr.png";
-
-            if (File.Exists(jpgPath))
+            string ext = Path.GetExtension(tex.Path);
+            if (ext == ".jpg")
             {
-                using var img = SixLabors.ImageSharp.Image.Load<Rgb24>(jpgPath);
+                using var img = SixLabors.ImageSharp.Image.Load<Rgb24>(tex.Path);
                 img.DangerousTryGetSinglePixelMemory(out var mem);
                 fixed (Rgb24* p = mem.Span)
                     OpenGL.TexImage2D(OpenGL.GL_TEXTURE_2D, 0, (int)OpenGL.GL_SRGB8, img.Width, img.Height, 0, OpenGL.GL_RGB, OpenGL.GL_UNSIGNED_BYTE, p);
             }
-            else if (File.Exists(pngPath))
+            else if (ext == ".png")
             {
-                using var img = SixLabors.ImageSharp.Image.Load<L8>(pngPath);
+                using var img = SixLabors.ImageSharp.Image.Load<L8>(tex.Path);
                 img.DangerousTryGetSinglePixelMemory(out var mem);
                 fixed (L8* p = mem.Span)
                     OpenGL.TexImage2D(OpenGL.GL_TEXTURE_2D, 0, (int)OpenGL.GL_R8, img.Width, img.Height, 0, OpenGL.GL_RED, OpenGL.GL_UNSIGNED_BYTE, p);
