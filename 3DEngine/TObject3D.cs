@@ -16,6 +16,7 @@ namespace Diablo3DEngine
     public class TObject3D
     {
         public List<TAnimation> Animations;
+        public TAnimation Animation;
         public List<TVertex> Vertices = new List<TVertex>();
         public List<TFace> Faces = new List<TFace>();
         public List<TMaterial> Materials = new List<TMaterial>();
@@ -23,6 +24,25 @@ namespace Diablo3DEngine
         public Matrix4x4 BindPoseInv = new Matrix4x4();
         public TLight Light;
         public string Name;
+        public void MoveX(float t) 
+        {
+            var v = VersorX;
+            v *= t / v.Length(); 
+            Origin += v;
+        }
+        public void MoveY(float t)
+        {
+            var v = VersorY;
+            v *= t / v.Length();
+            Origin += v;
+        }
+        public void MoveZ(float t)
+        {
+            var v = VersorZ;
+            v *= t / v.Length();
+            Origin += v;
+        }
+
         //public bool Opaque = true;
         //bool? opaque;
         //public bool? Opaque
@@ -118,6 +138,9 @@ namespace Diablo3DEngine
             get => origin;
             set { origin = value; IsValidTransform = false; }
         }
+        public Vector3 VersorX { get { return new Vector3(Transform.M11, Transform.M12, Transform.M13); } }
+        public Vector3 VersorY { get { return new Vector3(Transform.M21, Transform.M22, Transform.M23); } }
+        public Vector3 VersorZ { get { return new Vector3(Transform.M31, Transform.M32, Transform.M33); } }
         bool IsValidTransform;
         Matrix4x4 transform;
         public Matrix4x4 Transform
