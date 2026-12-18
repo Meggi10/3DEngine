@@ -25,6 +25,8 @@ namespace Diablo3DEngine
 
         public void Animate()
         {
+            if (!Enabled)
+                return;
             FrameNo++;
             if (FrameNo >= FrameCount)
             {
