@@ -423,7 +423,7 @@ namespace Diablo3DEngine
             return new Vector3(x, y, z);
         }
 
-        Quaternion CreateQuaternionFromPitchYawRoll(Vector3 pitchYawRoll)
+        public static Quaternion CreateQuaternionFromPitchYawRoll(Vector3 pitchYawRoll)
         {
             pitchYawRoll *= MathF.PI / 180f;
             var qX = Quaternion.CreateFromAxisAngle(Vector3.UnitX, pitchYawRoll.X);
