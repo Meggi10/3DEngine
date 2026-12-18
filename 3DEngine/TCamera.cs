@@ -24,18 +24,13 @@ namespace Diablo3DEngine
         {
             get
             {
-                Matrix4x4.Invert(WorldTransform, out Matrix4x4 proj);
+                Matrix4x4.Invert(Transform, out Matrix4x4 proj);
                 var clip = new TBox();
                 clip.Assign(Clip);
                 if (IsPerspective)
                 {
                     var permute = new TAffine();
-                    //var permute = new Matrix4x4();
-                    //Matrix4x4.Transpose(permute);
                     permute.Cols.Swap(2, 3);
-                    ////proj.Mult(permute);
-                    //Matrix4x4.Multiply(permute, proj);
-                    //proj = permute * proj;
                     var aspect = Clip.Scale.Y / Clip.Scale.X;
                     var tgHalfFovy = (float)Math.Tan(Math.PI * Fovy / 360);
                     clip.Scale.X = tgHalfFovy / aspect;
@@ -48,9 +43,6 @@ namespace Diablo3DEngine
                 }
                 else
                 {
-                    //proj.Mult(clip.Transform.Inv);
-                    //proj = (TAffine)clip.Transform.Inv() * proj;
-                    //proj = Zoom.Transform * proj;
                     proj = proj.PreScaleFast(new Vector3(clip.Scale.X, clip.Scale.Y, clip.Scale.Z));
                     proj = proj.PostTranslateFast(new Vector3(clip.Origin.X, clip.Origin.Y, clip.Origin.Z));
                 }
