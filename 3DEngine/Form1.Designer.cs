@@ -201,9 +201,11 @@
             tglView1.TabIndex = 3;
             tglView1.MouseDown += tglView1_MouseDown;
             tglView1.MouseMove += tglView1_MouseMove;
+            tglView1.MouseUp += tglView1_MouseUp;
             // 
             // Clock
             // 
+            Clock.Enabled = true;
             Clock.Interval = 33;
             Clock.Tick += Clock_Tick;
             // 

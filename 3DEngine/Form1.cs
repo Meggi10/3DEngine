@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -23,10 +24,15 @@ namespace Diablo3DEngine
         Point StartPos;
         TGLContext Context = new TGLContext();
         TLight Light = new TLight();
+        TCamera Camera;
+        bool Dragging;
+        Quaternion Rotation;
+        float Speed;
 
         public Form1()
         {
             InitializeComponent();
+            Scene.Root.Rotation = TObject3Dfbx.CreateQuaternionFromPitchYawRoll(new Vector3(0, 90, 0));
             var cube = TObject3D.CreateCube();
             cube.Scale = new Vector3(0.5f, 0.5f, 0.5f);
             cube.Parent = Scene.Root;
@@ -36,20 +42,25 @@ namespace Diablo3DEngine
             Light.Origin = new Vector3(0, 0, -1);
             Light.IsDirectional = true;
             Light.Parent = Scene.Root;
+            Camera = tglView1.Context.Camera;
+            Camera.IsPerspective = true;
         }
 
         private void TglView1_MouseWheel(object sender, MouseEventArgs e)
         {
             if (e.Delta > 0)
-                Selected.Scale *= 1.1f;
+                Speed -= 0.01f;
+            //Selected.Scale *= 1.1f;
             else
-                Selected.Scale *= 0.9f;
+                Speed += 0.01f;
+                //Selected.Scale *= 0.9f;
             tglView1.Invalidate();
         }
 
         private void tglView1_MouseDown(object sender, MouseEventArgs e)
         {
             StartPos = e.Location;
+            Dragging = true;
         }
 
         private void tglView1_MouseMove(object sender, MouseEventArgs e)
@@ -60,13 +71,20 @@ namespace Diablo3DEngine
                 var rotY = (float)Math.PI * (e.X - StartPos.X) / tglView1.Width;
                 if (rotX == 0 && rotY == 0)
                     return;
-                var axis = new Vector3(rotX, rotY, 0);
-                //axis = axis / axis.Length();
-                var len = axis.Length();
-                //Selected.Transform = TAffine.RotationY(rotY) * TAffine.RotationX(rotX) * Selected.Transform;
-                var rot = Quaternion.CreateFromAxisAngle(axis / axis.Length(), axis.Length());
-                //var rot = Quaternion.CreateFromAxisAngle(axis, (float)Math.PI / 180);
-                Selected.Rotation = rot * Selected.Rotation;
+                var sensitivity = 1f;
+                var yaw = -rotY * sensitivity;
+                var pitch = -rotX * sensitivity;
+                var qYaw = Quaternion.CreateFromAxisAngle(new Vector3(0, 1, 0), yaw);
+                var qPitch = Quaternion.CreateFromAxisAngle(Camera.VersorX, pitch);
+                Camera.Rotation = qYaw * Camera.Rotation * qPitch;
+                Quaternion.Normalize(Camera.Rotation);
+                //var axis = new Vector3(rotX, rotY, 0);
+                ////axis = axis / axis.Length();
+                //var len = axis.Length();
+                ////Selected.Transform = TAffine.RotationY(rotY) * TAffine.RotationX(rotX) * Selected.Transform;
+                //Rotation = Quaternion.CreateFromAxisAngle(axis / axis.Length(), axis.Length());
+                ////var rot = Quaternion.CreateFromAxisAngle(axis, (float)Math.PI / 180);
+                //Camera.Rotation = Rotation * Camera.Rotation;
                 StartPos = e.Location;
                 tglView1.Invalidate();
             }
@@ -96,7 +114,8 @@ namespace Diablo3DEngine
                     Scene.Root.Children.Clear();
                     obj.Parent = Scene.Root;
                     Selected = obj;
-                    obj.Scale *= new Vector3(0.4f, 0.4f, 0.4f);
+                    //obj.Scale *= new Vector3(0.4f, 0.4f, 0.4f);
+                    obj.Origin = new Vector3();
                     animBox.Items.Clear();
                     var staticObj = obj.Animations;
                     if (staticObj != null)
@@ -136,6 +155,7 @@ namespace Diablo3DEngine
 
                     // Static Mesh Batching: wczytuje każdy FBX tylko raz i scala wszystkie 247 instancji według materiałów
                     var batchedMeshes = TStaticBatcher.BuildBatchedScene(instances);
+                    batchedMeshes[0].Scale *= 3.5f;
                     foreach (var batch in batchedMeshes)
                     {
                         batch.Parent = levelRoot;
@@ -254,24 +274,36 @@ namespace Diablo3DEngine
 
         private void toolStripButton1_Click(object sender, EventArgs e)
         {
-            Clock.Start();
+            if (Selected.Animation != null)
+                Selected.Animation.Enabled = true;
         }
 
         private void toolStripButton2_Click(object sender, EventArgs e)
         {
-            Clock.Stop();
+            if (Selected.Animation != null)
+                Selected.Animation.Enabled = false;
         }
 
         private void Clock_Tick(object sender, EventArgs e)
         {
-            var anim = Selected.Animations[animBox.SelectedIndex];
-            anim.Animate();
-            tglView1.Invalidate();
+            //var anim = Selected.Animations[animBox.SelectedIndex];
+            if (Dragging)
+            {
+                //Camera.Rotation = Rotation * Camera.Rotation;
+                //Selected.Rotation = Rotation * Selected.Rotation;
+                Camera.MoveZ(Speed);
+                tglView1.Invalidate();
+            }
+            if (Selected.Animation != null)
+            {
+                Selected.Animation.Animate();
+                tglView1.Invalidate();
+            }
         }
 
         private void animBox_SelectedIndexChanged(object sender, EventArgs e)
         {
-
+            Selected.Animation = Selected.Animations[animBox.SelectedIndex];
         }
 
         private void button3_Click(object sender, EventArgs e)
@@ -298,6 +330,12 @@ namespace Diablo3DEngine
         private void folderBrowserDialog1_HelpRequest(object sender, EventArgs e)
         {
 
+        }
+
+        private void tglView1_MouseUp(object sender, MouseEventArgs e)
+        {
+            Dragging = false;
+            Speed = 0;
         }
     }
 }
