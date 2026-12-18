@@ -44,7 +44,8 @@ void main()
     }
     else
         pos = worldTransform * pos;
-
+    pos = ViewProjectionMatrix * pos;
+    
     gl_Position = pos;
     fragCoords = pos.xyz;
     fragNormal = transpose(inverse(normalMatrix)) * vertNormal;
