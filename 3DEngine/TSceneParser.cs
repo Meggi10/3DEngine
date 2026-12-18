@@ -97,10 +97,7 @@ namespace Diablo3DEngine
                         Vector3 minScale = ReadVec3(comp, "minScale", Vector3.One);
                         Vector3 maxScale = ReadVec3(comp, "maxScale", Vector3.One);
                         Vector3 rotDeg = LerpVec3(minRot, maxRot, (float)_rng.NextDouble());
-                        orientation = Quaternion.CreateFromYawPitchRoll(
-                            MathF.PI / 180f * rotDeg.Y,
-                            MathF.PI / 180f * rotDeg.X,
-                            MathF.PI / 180f * rotDeg.Z);
+                        orientation = TObject3Dfbx.CreateQuaternionFromPitchYawRoll(rotDeg);
                         scale = LerpVec3(minScale, maxScale, (float)_rng.NextDouble());
                         hasTransform = true;
                         break;
