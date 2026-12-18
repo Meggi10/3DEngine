@@ -17,11 +17,12 @@ using TGL;
 
 namespace Diablo3DEngine
 {
-    public enum TDrawMode { Opaque, Transparent, Selection }
+    public enum TDrawMode { Navigation, Selection }
     public unsafe class TGLContext
     {
         public TGLView View;
-        TDrawMode DrawMode;
+        public TDrawMode DrawMode;
+        bool isOpaquePass;
         IntPtr HDC;
         IntPtr HRC;
         public TCamera Camera = new TCamera();
@@ -70,7 +71,7 @@ namespace Diablo3DEngine
             OpenGL.LinkProgram(CompositeProgram);
             uint rId;
             OpenGL.GenBuffers(1, &rId); UboCamera = rId;
-            OpenGL.BufferData(OpenGL.GL_UNIFORM_BUFFER, sizeof(CameraUbo), null, OpenGL.GL_DYNAMIC_DRAW);
+            //OpenGL.BufferData(OpenGL.GL_UNIFORM_BUFFER, sizeof(CameraUbo), null, OpenGL.GL_DYNAMIC_DRAW);
             OpenGL.BindBufferBase(OpenGL.GL_UNIFORM_BUFFER, 0, UboCamera);
             OpenGL.GenBuffers(1, &rId); UboBones = rId;
             OpenGL.BindBufferBase(OpenGL.GL_UNIFORM_BUFFER, 1, UboBones);
@@ -183,7 +184,7 @@ namespace Diablo3DEngine
             OpenGL.UseProgram(RenderProgram);
 
             // --- ETAP 1: OPAQUE (zapis do ATTACHMENT0 -> OpaqueTexture) ---
-            DrawMode = TDrawMode.Opaque;
+            isOpaquePass = true;
             uint att0 = OpenGL.GL_COLOR_ATTACHMENT0;
             OpenGL.DrawBuffers(1, &att0);
 
@@ -198,7 +199,7 @@ namespace Diablo3DEngine
             DrawScene();
 
             // --- ETAP 2: TRANSPARENT (zapis do ATTACHMENT1 -> Accum, ATTACHMENT2 -> Reveal) ---
-            DrawMode = TDrawMode.Transparent;
+            isOpaquePass = false;
             uint* atts = stackalloc uint[] { OpenGL.GL_COLOR_ATTACHMENT1, OpenGL.GL_COLOR_ATTACHMENT2 };
             OpenGL.DrawBuffers(2, atts);
 
@@ -258,7 +259,9 @@ namespace Diablo3DEngine
             var cameraUbo = new CameraUbo();
             cameraUbo.ViewProjectionMatrix = Camera.Projection;
             cameraUbo.CameraPos = Camera.WorldTransform.Translation;
-            OpenGL.BufferSubData(OpenGL.GL_UNIFORM_BUFFER, 0, sizeof(CameraUbo), &cameraUbo);
+            OpenGL.BindBuffer(OpenGL.GL_UNIFORM_BUFFER, UboCamera);
+            OpenGL.BufferData(OpenGL.GL_UNIFORM_BUFFER, sizeof(CameraUbo), &cameraUbo, OpenGL.GL_DYNAMIC_DRAW);
+            //OpenGL.BufferSubData(OpenGL.GL_UNIFORM_BUFFER, 0, sizeof(CameraUbo), &cameraUbo);
             var lightsCount = 0;
             buffer = new float[MAX_LIGHTS * 20 + 4];
             for (int i = 0; i < Camera.Scene.Lights.Count; i++)
@@ -408,8 +411,8 @@ namespace Diablo3DEngine
                 OpenGL.Uniform1i(uniformLoc++, i);
             }
             OpenGL.Uniform1f(uniformLoc++, map.Material.Shininess);
-            if (DrawMode == TDrawMode.Opaque && map.Material.IsOpaque ||
-                DrawMode == TDrawMode.Transparent && !map.Material.IsOpaque)
+            if (isOpaquePass && map.Material.IsOpaque ||
+                !isOpaquePass && !map.Material.IsOpaque)
             {
                 int boneCount = Math.Min(obj.Bones.Count, MAX_BONE_MATRICES);
                 var boneMatrix = new Matrix4x4[Math.Max(boneCount, 1)];
@@ -430,10 +433,10 @@ namespace Diablo3DEngine
         }
         public void DrawObject(TObject3D obj)
         {
-            if (DrawMode == TDrawMode.Opaque)
+            if (isOpaquePass)
             {
                 obj.WorldTransform = obj.Transform;
-                if (obj != Camera.Root && obj.Parent != Camera.Root)
+                if (obj != Camera.Root) //&& obj.Parent != Camera.Root)
                     obj.WorldTransform = obj.Transform * obj.Parent.WorldTransform;
             }
             foreach (var map in obj.Maps)
