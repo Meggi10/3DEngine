@@ -163,13 +163,6 @@ namespace Diablo3DEngine
                             levelRoot.Children.Add(batch);
                     }
                 }
-
-                //else if (ext == ".json")
-                //{
-                //    var parser = new TSceneParser();
-                //    parser.LoadD2RPreset(openFileDialog1.FileName);
-                //}
-                //LoadScene(openFileDialog1.FileName);
                 tglView1.Invalidate();
             }
         }
@@ -236,35 +229,6 @@ namespace Diablo3DEngine
             }
             return Path.GetDirectoryName(filePath);
         }
-
-        //void LoadScene(string filename)
-        //{
-        //    string jsonText = File.ReadAllText(filename);
-        //    var preset = JsonSerializer.Deserialize<PresetRoot>(jsonText);
-        //    foreach (var entity in preset.Entities)
-        //    {
-        //        var transform = entity.Components.OfType<TransformDefinitionComponent>().FirstOrDefault();
-        //        var model = entity.Components.OfType<ModelDefinitionComponent>().FirstOrDefault();
-        //        var modelVar = entity.Components.OfType<ModelVariationDefinitionComponent>().FirstOrDefault();
-        //        var prefab = entity.Components.OfType<PrefabPlacementDefinitionComponent>().FirstOrDefault();
-        //        if (transform != null && model != null)
-        //        {
-        //            // Standardowy model statyczny (np. kolumny, ołtarz, ławki)
-        //            Console.WriteLine($"Model: {model.Filename} | Pos: ({transform.Position.X}, {transform.Position.Y}, {transform.Position.Z})");
-        //        }
-        //        else if (transform != null && modelVar != null && modelVar.Variations.Count > 0)
-        //        {
-        //            // Wariant modelu (np. łuki archways01 / archways02) - bierzemy pierwszy lub losujemy wg Weight
-        //            string chosenModel = modelVar.Variations[0].Filename;
-        //            Console.WriteLine($"Wariant: {chosenModel} | Pos: ({transform.Position.X}, {transform.Position.Y}, {transform.Position.Z})");
-        //        }
-        //        else if (transform != null && prefab != null)
-        //        {
-        //            // Zagnieżdżony prefabrykat (np. pf_bones01.json) - ma identyczną strukturę PresetRoot/Entity
-        //            Console.WriteLine($"Prefab: {prefab.Prefab} | Offset: ({transform.Position.X}, {transform.Position.Y}, {transform.Position.Z})");
-        //        }
-        //    }
-        //}
 
         private void checkBox1_CheckedChanged(object sender, EventArgs e)
         {
