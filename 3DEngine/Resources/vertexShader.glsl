@@ -51,6 +51,6 @@ void main()
     fragNormal = transpose(inverse(normalMatrix)) * vertNormal;
     fragTangent = normalMatrix * vertTangent;
     fragBitangent = normalMatrix * vertBitangent;
-    fragUV = vec2(vertUV.x, 1.0 - vertUV.y);
+    fragUV = vec2(vertUV.x, vertUV.y);
     //fragUV = vertUV;
 }
