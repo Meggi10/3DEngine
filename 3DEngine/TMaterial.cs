@@ -28,7 +28,7 @@ namespace Diablo3DEngine
         public Color TransparentColor { get; set; }
         public float Shininess { get; set; }
         public float Reflectivity { get; set; }
-
+        public float AlphaThreshold { get; set; }
         public class TTexture
         {
             public TMaterial Material;
