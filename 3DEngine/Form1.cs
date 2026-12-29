@@ -125,6 +125,25 @@ namespace Diablo3DEngine
                     }
                     else return;
                 }
+                else if (ext == ".model")
+                {
+                    var obj = new TObject3Dgr2();
+                    obj.FilePath = Path.GetDirectoryName(openFileDialog1.FileName) + "\\";
+                    obj = (TObject3Dgr2)obj.LoadFromFile(openFileDialog1.FileName);
+                    Scene.Root.Children.Clear();
+                    obj.Parent = Scene.Root;
+                    Selected = obj;
+                    //obj.Scale *= new Vector3(0.4f, 0.4f, 0.4f);
+                    obj.Origin = new Vector3();
+                    animBox.Items.Clear();
+                    var staticObj = obj.Animations;
+                    if (staticObj != null)
+                    {
+                        foreach (var anim in obj.Animations)
+                            animBox.Items.Add(anim.Name);
+                    }
+                    else return;
+                }
                 else if (ext == ".json")
                 {
                     string jsonFullPath = openFileDialog1.FileName;
