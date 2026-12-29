@@ -376,7 +376,7 @@ namespace Diablo3DEngine
             {
                 var vt = new Vector2();
                 vt.X = (float)reader.ReadDouble();
-                vt.Y = (float)reader.ReadDouble();
+                vt.Y = 1f - (float)reader.ReadDouble();
                 TexVertices.Add(vt);
             }
         }
